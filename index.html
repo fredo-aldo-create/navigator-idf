@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0a0e14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Navigator IDF</title>
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="theme-night">
+
+<header id="topbar">
+  <div class="topbar-left">
+    <div class="logo">NAV<span>·</span>IDF</div>
+    <div class="status-dot" id="statusDot"></div>
+  </div>
+  <div class="topbar-right">
+    <button class="icon-btn" id="btnMenu" aria-label="Menu">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
+        <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
+      </svg>
+    </button>
+  </div>
+</header>
+
+<div id="map"></div>
+
+<div id="compass">
+  <div class="compass-ring">
+    <div class="compass-needle" id="compassNeedle">
+      <div class="needle-north"></div><div class="needle-south"></div>
+    </div>
+    <div class="compass-marks">
+      <span class="mark mark-n">N</span><span class="mark mark-e">E</span>
+      <span class="mark mark-s">S</span><span class="mark mark-w">O</span>
+    </div>
+  </div>
+  <div class="compass-heading" id="compassHeading">---°</div>
+</div>
+
+<div id="infoPanel" class="collapsed">
+  <div class="panel-handle" id="panelHandle"><div class="handle-bar"></div></div>
+  <div class="panel-content">
+
+    <div class="mode-row">
+      <div class="mode-badge">
+        <span class="mode-label">MODE</span>
+        <span class="mode-value" id="modeValue">INIT</span>
+      </div>
+      <div class="mode-badge">
+        <span class="mode-label">ACTIVITÉ</span>
+        <span class="mode-value" id="dataActivity">--</span>
+      </div>
+      <div class="coherence-badge" id="coherenceBadge">
+        <span class="coherence-label">COHÉRENCE</span>
+        <span class="coherence-value" id="coherenceValue">--</span>
+      </div>
+    </div>
+
+    <div class="data-grid">
+      <div class="data-cell"><span class="data-label">LATITUDE</span><span class="data-value" id="dataLat">--</span></div>
+      <div class="data-cell"><span class="data-label">LONGITUDE</span><span class="data-value" id="dataLon">--</span></div>
+      <div class="data-cell"><span class="data-label">ALT. GNSS</span><span class="data-value" id="dataAltGnss">-- m</span></div>
+      <div class="data-cell"><span class="data-label">ALT. CARTE</span><span class="data-value" id="dataAltMap">-- m</span></div>
+      <div class="data-cell"><span class="data-label">ÉCART</span><span class="data-value" id="dataAltDelta">-- m</span></div>
+      <div class="data-cell"><span class="data-label">CAP</span><span class="data-value" id="dataHeading">---°</span></div>
+      <div class="data-cell"><span class="data-label">PAS</span><span class="data-value" id="dataSteps">0</span></div>
+      <div class="data-cell"><span class="data-label">DISTANCE</span><span class="data-value" id="dataDist">0 m</span></div>
+      <div class="data-cell"><span class="data-label">PRÉCISION</span><span class="data-value" id="dataAcc">±-- m</span></div>
+    </div>
+
+    <div class="action-row">
+      <button class="action-btn primary" id="btnStart">
+        <span class="btn-icon">▶</span><span class="btn-label">DÉMARRER</span>
+      </button>
+      <button class="action-btn" id="btnRecal" disabled>
+        <span class="btn-icon">⌖</span><span class="btn-label">RECALER</span>
+      </button>
+      <button class="action-btn" id="btnTrack">
+        <span class="btn-icon">●</span><span class="btn-label">ENREGISTRER</span>
+      </button>
+      <button class="action-btn" id="btnCenter">
+        <span class="btn-icon">◎</span><span class="btn-label">CENTRER</span>
+      </button>
+    </div>
+
+  </div>
+</div>
+
+<div id="sideMenu" class="hidden">
+  <div class="menu-header">
+    <h2>Paramètres</h2>
+    <button class="icon-btn" id="btnCloseMenu" aria-label="Fermer">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
+        <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+      </svg>
+    </button>
+  </div>
+
+  <div class="menu-content">
+
+    <section class="menu-section">
+      <h3>Données cartographiques</h3>
+      <button class="menu-btn" id="btnDownloadTiles">Télécharger tuiles Paris+Yvelines</button>
+      <div class="progress-row hidden" id="tilesProgressRow">
+        <div class="progress-bar"><div class="progress-fill" id="tilesProgressFill"></div></div>
+        <span class="progress-text" id="tilesProgressText">0%</span>
+      </div>
+      <button class="menu-btn" id="btnDownloadDEM">Télécharger altitudes (DEM)</button>
+      <div class="progress-row hidden" id="demProgressRow">
+        <div class="progress-bar"><div class="progress-fill" id="demProgressFill"></div></div>
+        <span class="progress-text" id="demProgressText">0%</span>
+      </div>
+      <div class="storage-info" id="storageInfo">Tuiles: -- · DEM: --</div>
+    </section>
+
+    <section class="menu-section">
+      <h3>Traces & repères</h3>
+      <button class="menu-btn" id="btnExportGpx">Exporter la trace (GPX)</button>
+      <button class="menu-btn" id="btnAddPoi">Ajouter un repère (POI)</button>
+    </section>
+
+    <section class="menu-section">
+      <h3>Calibration podomètre</h3>
+      <label class="menu-label">
+        Longueur du pas (cm)
+        <input type="number" id="inputStrideCm" min="40" max="120" step="1" value="75">
+      </label>
+      <p class="menu-hint">Adulte moyen : 70-80 cm</p>
+    </section>
+
+    <section class="menu-section">
+      <h3>Source de position</h3>
+      <label class="menu-radio"><input type="radio" name="posSource" value="auto" checked><span>Auto (GNSS si dispo, sinon estime)</span></label>
+      <label class="menu-radio"><input type="radio" name="posSource" value="dr"><span>Estime uniquement (test hors-GPS)</span></label>
+      <label class="menu-radio"><input type="radio" name="posSource" value="gnss"><span>GNSS uniquement</span></label>
+    </section>
+
+    <section class="menu-section">
+      <h3>Thème</h3>
+      <label class="menu-radio"><input type="radio" name="theme" value="auto" checked><span>Auto (jour/nuit selon le soleil)</span></label>
+      <label class="menu-radio"><input type="radio" name="theme" value="day"><span>Jour (forcé)</span></label>
+      <label class="menu-radio"><input type="radio" name="theme" value="night"><span>Nuit (forcé)</span></label>
+    </section>
+
+    <section class="menu-section">
+      <h3>Diagnostic capteurs</h3>
+      <div class="sensor-status"><span>GNSS</span><span id="diagGnss" class="status-pill">--</span></div>
+      <div class="sensor-status"><span>Boussole</span><span id="diagCompass" class="status-pill">--</span></div>
+      <div class="sensor-status"><span>Accéléromètre</span><span id="diagAccel" class="status-pill">--</span></div>
+      <div class="sensor-status"><span>Activité détectée</span><span id="diagActivity" class="status-pill">--</span></div>
+    </section>
+
+    <section class="menu-section">
+      <h3>À propos</h3>
+      <p class="about-text">
+        Navigator IDF — Navigation hors-ligne par GNSS multi-constellation et estime,
+        avec détection d'activité et validation par la topographie.
+        Couverture : Paris + Yvelines.
+      </p>
+    </section>
+
+  </div>
+</div>
+
+<div id="recalHint" class="hidden">
+  <p>Touchez la carte à votre position réelle</p>
+  <button class="action-btn" id="btnCancelRecal">Annuler</button>
+</div>
+
+<div id="toast" class="hidden"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
